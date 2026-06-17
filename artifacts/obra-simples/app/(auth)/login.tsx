@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useApp } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
+import { apiLogin } from "@/services/api";
 
 export default function LoginScreen() {
   const colors = useColors();
@@ -37,18 +38,24 @@ export default function LoginScreen() {
     setError("");
     setLoading(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    await new Promise((r) => setTimeout(r, 800));
-    await login({
-      id: Date.now().toString(),
-      name: "Usuário ObraSimples",
-      email,
-      phone: "",
-      userType: "client",
-      avatarColor: "#1B4FD8",
-      initials: "UO",
-    });
-    setLoading(false);
-    router.replace("/(tabs)");
+    try {
+      const { user } = await apiLogin({ email, password });
+      await login({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        userType: user.userType as "client" | "provider",
+        avatarColor: user.avatarColor,
+        initials: user.initials,
+        profession: user.profession,
+      });
+      router.replace("/(tabs)");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Erro ao fazer login");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -81,9 +88,7 @@ export default function LoginScreen() {
 
         <View style={styles.form}>
           {error ? (
-            <View
-              style={[styles.errorBox, { backgroundColor: colors.destructiveLight }]}
-            >
+            <View style={[styles.errorBox, { backgroundColor: colors.destructiveLight }]}>
               <Feather name="alert-circle" size={14} color={colors.destructive} />
               <Text style={[styles.errorText, { color: colors.destructive }]}>
                 {error}
@@ -93,12 +98,7 @@ export default function LoginScreen() {
 
           <View style={styles.field}>
             <Text style={[styles.label, { color: colors.text }]}>E-mail</Text>
-            <View
-              style={[
-                styles.inputWrapper,
-                { borderColor: colors.border, backgroundColor: colors.card },
-              ]}
-            >
+            <View style={[styles.inputWrapper, { borderColor: colors.border, backgroundColor: colors.card }]}>
               <Feather name="mail" size={18} color={colors.mutedForeground} />
               <TextInput
                 style={[styles.input, { color: colors.text }]}
@@ -114,12 +114,7 @@ export default function LoginScreen() {
 
           <View style={styles.field}>
             <Text style={[styles.label, { color: colors.text }]}>Senha</Text>
-            <View
-              style={[
-                styles.inputWrapper,
-                { borderColor: colors.border, backgroundColor: colors.card },
-              ]}
-            >
+            <View style={[styles.inputWrapper, { borderColor: colors.border, backgroundColor: colors.card }]}>
               <Feather name="lock" size={18} color={colors.mutedForeground} />
               <TextInput
                 style={[styles.input, { color: colors.text }]}
@@ -129,9 +124,7 @@ export default function LoginScreen() {
                 placeholderTextColor={colors.mutedForeground}
                 secureTextEntry={!showPassword}
               />
-              <TouchableOpacity
-                onPress={() => setShowPassword((p) => !p)}
-              >
+              <TouchableOpacity onPress={() => setShowPassword((p) => !p)}>
                 <Feather
                   name={showPassword ? "eye-off" : "eye"}
                   size={18}
@@ -175,14 +168,9 @@ export default function LoginScreen() {
           {(["Google", "Facebook"] as const).map((p) => (
             <Pressable
               key={p}
-              style={[
-                styles.socialBtn,
-                { borderColor: colors.border, backgroundColor: colors.card },
-              ]}
+              style={[styles.socialBtn, { borderColor: colors.border, backgroundColor: colors.card }]}
             >
-              <Text style={[styles.socialBtnText, { color: colors.text }]}>
-                {p}
-              </Text>
+              <Text style={[styles.socialBtnText, { color: colors.text }]}>{p}</Text>
             </Pressable>
           ))}
         </View>
@@ -203,121 +191,29 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    paddingHorizontal: 24,
-    gap: 24,
-    flexGrow: 1,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  header: {
-    gap: 6,
-  },
-  title: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 28,
-    letterSpacing: -0.5,
-  },
-  subtitle: {
-    fontFamily: "Inter_400Regular",
-    fontSize: 15,
-  },
-  form: {
-    gap: 16,
-  },
-  errorBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    padding: 12,
-    borderRadius: 10,
-  },
-  errorText: {
-    fontFamily: "Inter_400Regular",
-    fontSize: 13,
-  },
-  field: {
-    gap: 6,
-  },
-  label: {
-    fontFamily: "Inter_500Medium",
-    fontSize: 14,
-  },
-  inputWrapper: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1.5,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    gap: 10,
-  },
-  input: {
-    flex: 1,
-    fontFamily: "Inter_400Regular",
-    fontSize: 16,
-  },
-  forgotBtn: {
-    alignSelf: "flex-end",
-  },
-  forgotText: {
-    fontFamily: "Inter_500Medium",
-    fontSize: 14,
-  },
-  loginBtn: {
-    borderRadius: 14,
-    paddingVertical: 16,
-    alignItems: "center",
-  },
-  loginBtnText: {
-    color: "#FFFFFF",
-    fontFamily: "Inter_700Bold",
-    fontSize: 17,
-  },
-  divider: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-  },
-  dividerText: {
-    fontFamily: "Inter_400Regular",
-    fontSize: 13,
-  },
-  socialRow: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  socialBtn: {
-    flex: 1,
-    borderWidth: 1.5,
-    borderRadius: 12,
-    paddingVertical: 13,
-    alignItems: "center",
-  },
-  socialBtnText: {
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 15,
-  },
-  registerRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 5,
-    marginTop: "auto",
-  },
-  registerText: {
-    fontFamily: "Inter_400Regular",
-    fontSize: 14,
-  },
-  registerLink: {
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 14,
-  },
+  container: { paddingHorizontal: 24, gap: 24, flexGrow: 1 },
+  backBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  header: { gap: 6 },
+  title: { fontFamily: "Inter_700Bold", fontSize: 28, letterSpacing: -0.5 },
+  subtitle: { fontFamily: "Inter_400Regular", fontSize: 15 },
+  form: { gap: 16 },
+  errorBox: { flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: 10 },
+  errorText: { fontFamily: "Inter_400Regular", fontSize: 13 },
+  field: { gap: 6 },
+  label: { fontFamily: "Inter_500Medium", fontSize: 14 },
+  inputWrapper: { flexDirection: "row", alignItems: "center", borderWidth: 1.5, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 13, gap: 10 },
+  input: { flex: 1, fontFamily: "Inter_400Regular", fontSize: 16 },
+  forgotBtn: { alignSelf: "flex-end" },
+  forgotText: { fontFamily: "Inter_500Medium", fontSize: 14 },
+  loginBtn: { borderRadius: 14, paddingVertical: 16, alignItems: "center" },
+  loginBtnText: { color: "#FFFFFF", fontFamily: "Inter_700Bold", fontSize: 17 },
+  divider: { flexDirection: "row", alignItems: "center", gap: 12 },
+  dividerLine: { flex: 1, height: 1 },
+  dividerText: { fontFamily: "Inter_400Regular", fontSize: 13 },
+  socialRow: { flexDirection: "row", gap: 12 },
+  socialBtn: { flex: 1, borderWidth: 1.5, borderRadius: 12, paddingVertical: 13, alignItems: "center" },
+  socialBtnText: { fontFamily: "Inter_600SemiBold", fontSize: 15 },
+  registerRow: { flexDirection: "row", justifyContent: "center", gap: 5, marginTop: "auto" },
+  registerText: { fontFamily: "Inter_400Regular", fontSize: 14 },
+  registerLink: { fontFamily: "Inter_600SemiBold", fontSize: 14 },
 });

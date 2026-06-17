@@ -1,6 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useContext, useEffect, useState } from "react";
 
+import { clearToken, getToken, TOKEN_KEY } from "@/services/api";
+
 export type UserType = "client" | "provider";
 
 export interface AppUser {
@@ -11,7 +13,7 @@ export interface AppUser {
   userType: UserType;
   avatarColor: string;
   initials: string;
-  profession?: string;
+  profession?: string | null;
   rating?: number;
   completedJobs?: number;
 }
@@ -34,18 +36,7 @@ const AppContext = createContext<AppContextType>({
   updateUser: () => {},
 });
 
-const AVATAR_COLORS = [
-  "#1B4FD8",
-  "#EC4899",
-  "#10B981",
-  "#F59E0B",
-  "#8B5CF6",
-  "#F97316",
-];
-
-function getRandomColor() {
-  return AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)];
-}
+const USER_KEY = "@obra_simples_user";
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -55,39 +46,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const stored = await AsyncStorage.getItem("@obra_simples_user");
-        if (stored) {
+        const [stored, token] = await Promise.all([
+          AsyncStorage.getItem(USER_KEY),
+          getToken(),
+        ]);
+        if (stored && token) {
           const parsed = JSON.parse(stored) as AppUser;
           setUser(parsed);
           setIsAuthenticated(true);
+        } else {
+          await AsyncStorage.multiRemove([USER_KEY, TOKEN_KEY]);
         }
-      } catch {}
+      } catch (e) {
+        console.warn("AppContext init error:", e);
+      }
       setIsLoading(false);
     })();
   }, []);
 
   async function login(newUser: AppUser) {
-    const userWithColor: AppUser = {
-      ...newUser,
-      avatarColor: newUser.avatarColor || getRandomColor(),
-      initials:
-        newUser.name
-          .split(" ")
-          .slice(0, 2)
-          .map((n) => n[0])
-          .join("")
-          .toUpperCase() || "U",
-    };
-    await AsyncStorage.setItem(
-      "@obra_simples_user",
-      JSON.stringify(userWithColor)
-    );
-    setUser(userWithColor);
+    await AsyncStorage.setItem(USER_KEY, JSON.stringify(newUser));
+    setUser(newUser);
     setIsAuthenticated(true);
   }
 
   async function logout() {
-    await AsyncStorage.removeItem("@obra_simples_user");
+    await Promise.all([
+      AsyncStorage.removeItem(USER_KEY),
+      clearToken(),
+    ]);
     setUser(null);
     setIsAuthenticated(false);
   }
@@ -96,15 +83,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!user) return;
     const updated = { ...user, ...updates };
     setUser(updated);
-    AsyncStorage.setItem("@obra_simples_user", JSON.stringify(updated)).catch(
-      () => {}
+    AsyncStorage.setItem(USER_KEY, JSON.stringify(updated)).catch((e) =>
+      console.warn("updateUser storage error:", e)
     );
   }
 
   return (
-    <AppContext.Provider
-      value={{ isAuthenticated, isLoading, user, login, logout, updateUser }}
-    >
+    <AppContext.Provider value={{ isAuthenticated, isLoading, user, login, logout, updateUser }}>
       {children}
     </AppContext.Provider>
   );

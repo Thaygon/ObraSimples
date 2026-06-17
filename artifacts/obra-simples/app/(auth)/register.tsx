@@ -17,6 +17,7 @@ import {
 
 import { useApp } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
+import { apiRegister } from "@/services/api";
 
 export default function RegisterScreen() {
   const colors = useColors();
@@ -41,18 +42,30 @@ export default function RegisterScreen() {
     setError("");
     setLoading(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    await new Promise((r) => setTimeout(r, 600));
-    await login({
-      id: Date.now().toString(),
-      name,
-      email,
-      phone,
-      userType: "client",
-      avatarColor: "#1B4FD8",
-      initials: name.split(" ").slice(0, 2).map((n) => n[0]).join("").toUpperCase(),
-    });
-    setLoading(false);
-    router.replace("/(auth)/profile-type");
+    try {
+      const { user } = await apiRegister({
+        name,
+        email,
+        phone,
+        password,
+        userType: "client",
+      });
+      await login({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        userType: user.userType as "client" | "provider",
+        avatarColor: user.avatarColor,
+        initials: user.initials,
+        profession: user.profession,
+      });
+      router.replace("/(auth)/profile-type");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Erro ao criar conta");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -75,9 +88,7 @@ export default function RegisterScreen() {
         </TouchableOpacity>
 
         <View style={styles.header}>
-          <Text style={[styles.title, { color: colors.text }]}>
-            Criar conta
-          </Text>
+          <Text style={[styles.title, { color: colors.text }]}>Criar conta</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
             Junte-se a milhares de profissionais e clientes
           </Text>
@@ -152,9 +163,7 @@ export default function RegisterScreen() {
             Já tem uma conta?
           </Text>
           <TouchableOpacity onPress={() => router.push("/(auth)/login")}>
-            <Text style={[styles.loginLink, { color: colors.primary }]}>
-              Entrar
-            </Text>
+            <Text style={[styles.loginLink, { color: colors.primary }]}>Entrar</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
