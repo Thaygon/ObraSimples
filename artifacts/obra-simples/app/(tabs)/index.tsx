@@ -1,15 +1,15 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   FlatList,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PostCard } from "@/components/PostCard";
 import { ProfessionalCard } from "@/components/ProfessionalCard";
 import { useColors } from "@/hooks/useColors";
-import { CATEGORIES, POSTS, PROFESSIONALS } from "@/data/mockData";
+import { getFeed, getProfessionals, type ApiFeedPost, type ApiProfessional } from "@/services/api";
 
 const FILTER_ITEMS = ["Todos", "Elétrica", "Hidráulica", "Pintura", "Limpeza", "Marcenaria"];
 
@@ -26,13 +26,41 @@ export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [activeFilter, setActiveFilter] = useState("Todos");
+  const [posts, setPosts] = useState<ApiFeedPost[]>([]);
+  const [professionals, setProfessionals] = useState<ApiProfessional[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const [feedData, profsData] = await Promise.all([
+          getFeed(),
+          getProfessionals(),
+        ]);
+        setPosts(feedData);
+        setProfessionals(profsData);
+      } catch (e) {
+        console.warn("Erro ao carregar feed:", e);
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, []);
 
   function handleFilterPress(f: string) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setActiveFilter(f);
   }
+
+  const filteredPosts =
+    activeFilter === "Todos"
+      ? posts
+      : posts.filter((p) => p.category === activeFilter);
+
+  const onlineProfessionals = professionals.filter((p) => p.online);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -103,42 +131,56 @@ export default function FeedScreen() {
         </ScrollView>
       </View>
 
-      <FlatList
-        data={POSTS}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <PostCard post={item} />}
-        contentContainerStyle={[
-          styles.list,
-          { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 80) },
-        ]}
-        showsVerticalScrollIndicator={false}
-        ListHeaderComponent={() => (
-          <View>
-            <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                Profissionais próximos
-              </Text>
-              <TouchableOpacity>
-                <Text style={[styles.seeAll, { color: colors.primary }]}>Ver todos</Text>
-              </TouchableOpacity>
+      {loading ? (
+        <View style={styles.loadingBox}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      ) : (
+        <FlatList
+          data={filteredPosts}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => <PostCard post={item} />}
+          contentContainerStyle={[
+            styles.list,
+            { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 80) },
+          ]}
+          showsVerticalScrollIndicator={false}
+          ListHeaderComponent={() => (
+            <View>
+              <View style={styles.section}>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                  Profissionais próximos
+                </Text>
+                <TouchableOpacity>
+                  <Text style={[styles.seeAll, { color: colors.primary }]}>Ver todos</Text>
+                </TouchableOpacity>
+              </View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.horizontalList}
+              >
+                {onlineProfessionals.map((p) => (
+                  <ProfessionalCard key={p.id} professional={p} compact />
+                ))}
+              </ScrollView>
+              <View style={styles.section}>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                  Feed de serviços
+                </Text>
+              </View>
             </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.horizontalList}
-            >
-              {PROFESSIONALS.filter((p) => p.online).map((p) => (
-                <ProfessionalCard key={p.id} professional={p} compact />
-              ))}
-            </ScrollView>
-            <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                Feed de serviços
+          )}
+          ListEmptyComponent={() => (
+            <View style={styles.emptyBox}>
+              <Feather name="inbox" size={36} color={colors.mutedForeground} />
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+                Nenhuma publicação encontrada
               </Text>
             </View>
-          </View>
-        )}
-      />
+          )}
+        />
+      )}
     </View>
   );
 }
@@ -203,4 +245,7 @@ const styles = StyleSheet.create({
   sectionTitle: { fontFamily: "Inter_700Bold", fontSize: 17 },
   seeAll: { fontFamily: "Inter_500Medium", fontSize: 14 },
   horizontalList: { paddingBottom: 16 },
+  loadingBox: { flex: 1, alignItems: "center", justifyContent: "center" },
+  emptyBox: { alignItems: "center", gap: 12, paddingTop: 40 },
+  emptyText: { fontFamily: "Inter_400Regular", fontSize: 15 },
 });

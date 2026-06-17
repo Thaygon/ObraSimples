@@ -59,3 +59,59 @@ export async function getToken(): Promise<string | null> {
 export async function clearToken(): Promise<void> {
   await AsyncStorage.removeItem(TOKEN_KEY);
 }
+
+async function authGet<T>(path: string): Promise<T> {
+  const token = await getToken();
+  const res = await fetch(`${BASE}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error((json as { error?: string }).error ?? "Erro desconhecido");
+  return json as T;
+}
+
+export interface ApiFeedPost {
+  id: string;
+  professionalId: string;
+  professionalName: string;
+  profession: string;
+  avatarColor: string;
+  initials: string;
+  description: string;
+  imageGradient: [string, string];
+  likes: number;
+  comments: number;
+  timestamp: string;
+  liked: boolean;
+  category: string;
+}
+
+export interface ApiProfessional {
+  id: string;
+  name: string;
+  profession: string;
+  rating: number;
+  reviewCount: number;
+  distance: string;
+  priceRange: string;
+  verified: boolean;
+  online: boolean;
+  avatarColor: string;
+  initials: string;
+  description: string;
+  specialties: string[];
+  lat: number;
+  lng: number;
+  completedJobs: number;
+  responseTime: string;
+  memberSince: string;
+}
+
+export async function getFeed(): Promise<ApiFeedPost[]> {
+  return authGet<ApiFeedPost[]>("/feed");
+}
+
+export async function getProfessionals(category?: string): Promise<ApiProfessional[]> {
+  const qs = category ? `?category=${encodeURIComponent(category)}` : "";
+  return authGet<ApiProfessional[]>(`/professionals${qs}`);
+}
