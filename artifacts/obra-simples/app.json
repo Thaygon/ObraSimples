@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "ObraSimples",
+    "slug": "obra-simples",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "obra-simples",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/images/splash.png",
+      "resizeMode": "cover",
+      "backgroundColor": "#1B4FD8"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.obraSimples.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#1B4FD8"
+      }
+    },
+    "web": {
+      "favicon": "./assets/images/icon.png"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "origin": "https://replit.com/"
+        }
+      ],
+      "expo-font",
+      "expo-web-browser",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "ObraSimples precisa da sua localização para encontrar profissionais próximos.",
+          "locationWhenInUsePermission": "ObraSimples precisa da sua localização para encontrar profissionais próximos."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

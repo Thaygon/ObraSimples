@@ -1,0 +1,32 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "AoUIAze2Tm2fen1AovDGE"
+uri = "file://artifacts/obra-simples/assets/images/icon.png"
+type = "image"
+title = "obra-simples app icon"
+
+[[generated]]
+id = "gVJOy_aO_CmeMhClaDXcs"
+uri = "file://artifacts/obra-simples/assets/images/splash.png"
+type = "image"
+title = "obra-simples splash background"
+
+[[generated]]
+id = "2NILzGQGVzv5Q_oliFAsv"
+uri = "file://artifacts/obra-simples/assets/images/worker1.png"
+type = "image"
+title = "electrician worker photo"
+
+[[generated]]
+id = "KpMDySvyCNPiW8jjxDOWc"
+uri = "file://artifacts/obra-simples/assets/images/worker2.png"
+type = "image"
+title = "plumber worker photo"
+
+[[generated]]
+id = "aTgbics0akI5dQ4PiTx90"
+uri = "file://artifacts/obra-simples/assets/images/worker3.png"
+type = "image"
+title = "painter worker photo"

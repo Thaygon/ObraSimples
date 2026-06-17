@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/"
+title = "ObraSimples"
+version = "1.0.0"
+id = "artifacts/obra-simples"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/" ]
+localPort = 22877
+
+[services.development]
+run = "pnpm --filter @workspace/obra-simples run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/obra-simples", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/obra-simples", "run", "serve" ]
+
+[services.env]
+PORT = "22877"
+BASE_PATH = "/"

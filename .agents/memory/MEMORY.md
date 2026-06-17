@@ -1,0 +1,1 @@
+- [react-native-maps web fix](react-native-maps-web.md) — never import react-native-maps at top level in any file used on web; wrap in platform-specific component files instead.
